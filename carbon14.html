@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Carbon-14 Dating Calculator</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+      padding: 30px 40px;
+      max-width: 600px;
+      width: 100%;
+      text-align: center;
+      animation: fadeIn 1s ease-in-out;
+    }
+
+    h1 {
+      font-size: 24px;
+      margin-bottom: 10px;
+      color: #333;
+    }
+
+    p {
+      color: #666;
+      margin-bottom: 20px;
+    }
+
+    .input-group {
+      margin-bottom: 15px;
+      text-align: left;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+      color: #444;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      font-size: 16px;
+      transition: 0.3s;
+    }
+
+    input:focus {
+      border-color: #4facfe;
+      outline: none;
+      box-shadow: 0 0 6px rgba(79, 172, 254, 0.6);
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 12px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      color: white;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+    }
+
+    .result {
+      margin-top: 20px;
+      font-weight: bold;
+      font-size: 18px;
+      color: #222;
+      min-height: 25px;
+    }
+
+    canvas {
+      margin-top: 25px;
+      max-width: 100%;
+    }
+
+    @keyframes fadeIn {
+      from {opacity: 0; transform: scale(0.95);}
+      to {opacity: 1; transform: scale(1);}
+    }
+
+            button {
+      margin-top: 15px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #00c896;
+      color: #fff;
+      font-size: 16px;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #009e74;
+    }
+    .link-btn {
+      margin-top: 20px;
+      background: #007bff;
+    }
+    .link-btn:hover {
+      background: #0056b3;
+    }
+  </style>
+</head>
+<body>
+  
+  <div class="container">
+    <button class="link-btn" onclick="location.href='cooling.html'">
+      Go to Newton's Cooling Exercise
+    </button>
+    <h1>Carbon-14 Dating Calculator</h1>
+    <p>Estimate the age of organic material using radioactive decay.</p>
+
+    <div class="input-group">
+      <label for="halfLife">Half-life (years):</label>
+      <input type="number" id="halfLife" value="5730">
+    </div>
+
+    <div class="input-group">
+      <label for="percentage">Remaining Carbon-14 (% of original):</label>
+      <input type="number" id="percentage" step="0.01" value="77.45">
+    </div>
+
+    <button onclick="calculateAge()">Calculate Age</button>
+    <p class="result" id="result"></p>
+
+    <canvas id="decayChart" height="250"></canvas>
+        
+  </div>
+
+  <script>
+    let chart = null;
+
+    function calculateAge() {
+      const halfLife = parseFloat(document.getElementById("halfLife").value);
+      const percentage = parseFloat(document.getElementById("percentage").value);
+
+      if (isNaN(halfLife) || isNaN(percentage) || halfLife <= 0 || percentage <= 0 || percentage > 100) {
+        document.getElementById("result").innerText = "⚠️ Please enter valid values.";
+        return;
+      }
+
+      const k = Math.log(0.5) / halfLife; // decay constant
+      const fraction = percentage / 100;
+      const t = Math.log(fraction) / k; // solve for t
+      const rounded = Math.round(t);
+
+      document.getElementById("result").innerText =
+        "Estimated age: " + rounded.toLocaleString() + " years";
+
+      drawChart(halfLife, percentage, rounded);
+    }
+
+    function drawChart(halfLife, percentage, age) {
+      const k = Math.log(0.5) / halfLife;
+      const labels = [];
+      const values = [];
+      const maxYears = 50000;
+      const step = 1000;
+
+      for (let year = 0; year <= maxYears; year += step) {
+        labels.push(year);
+        values.push(Math.exp(k * year) * 100); // percentage remaining
+      }
+
+      const sampleFraction = percentage;
+      
+      const data = {
+        labels: labels,
+        datasets: [
+          {
+            label: "Carbon-14 Remaining (%)",
+            data: values,
+            borderColor: "#4facfe",
+            backgroundColor: "rgba(79, 172, 254, 0.2)",
+            fill: true,
+            tension: 0.2,
+            pointRadius: 0
+          },
+          {
+            label: "Sample Point",
+            data: labels.map(year => (year === Math.round(age) ? sampleFraction : null)),
+            borderColor: "red",
+            backgroundColor: "red",
+            pointRadius: 6,
+            showLine: false
+          }
+        ]
+      };
+
+      const config = {
+        type: 'line',
+        data: data,
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              display: true,
+              position: "top"
+            },
+            tooltip: {
+              mode: "nearest"
+            }
+          },
+          scales: {
+            x: {
+              title: {
+                display: true,
+                text: "Years"
+              }
+            },
+            y: {
+              title: {
+                display: true,
+                text: "% Carbon-14 Remaining"
+              },
+              min: 0,
+              max: 100
+            }
+          }
+        }
+      };
+
+      if (chart) {
+        chart.destroy();
+      }
+      chart = new Chart(document.getElementById("decayChart"), config);
+    }
+
+    // Run default on load
+    window.onload = calculateAge;
+  </script>
+</body>
+</html>

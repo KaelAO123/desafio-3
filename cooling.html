@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Newton's Law of Cooling - Time of Death Estimator</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+      padding: 30px 40px;
+      max-width: 650px;
+      width: 100%;
+      text-align: center;
+      animation: fadeIn 1s ease-in-out;
+    }
+
+    h1 {
+      font-size: 24px;
+      margin-bottom: 10px;
+      color: #333;
+    }
+
+    p {
+      color: #666;
+      margin-bottom: 20px;
+    }
+
+    .input-group {
+      margin-bottom: 15px;
+      text-align: left;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+      color: #444;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      font-size: 16px;
+      transition: 0.3s;
+    }
+
+    input:focus {
+      border-color: #ff758c;
+      outline: none;
+      box-shadow: 0 0 6px rgba(255, 117, 140, 0.6);
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 12px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #ff758c, #ff7eb3);
+      color: white;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+    }
+
+    .result {
+      margin-top: 20px;
+      font-weight: bold;
+      font-size: 18px;
+      color: #222;
+      min-height: 25px;
+    }
+
+    canvas {
+      margin-top: 25px;
+      max-width: 100%;
+    }
+
+        button {
+      margin-top: 15px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #ff7043;
+      color: #fff;
+      font-size: 16px;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #e64a19;
+    }
+    .link-btn {
+      margin-top: 20px;
+      background: #28a745;
+    }
+    .link-btn:hover {
+      background: #1e7e34;
+    }
+
+
+    @keyframes fadeIn {
+      from {opacity: 0; transform: scale(0.95);}
+      to {opacity: 1; transform: scale(1);}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <button class="link-btn" onclick="location.href='carbon14.html'">
+    Go to Carbon-14 Dating Exercise
+  </button>
+
+    <h1>Newton's Law of Cooling</h1>
+    <p>Estimate time of death using two body temperature measurements.</p>
+
+    <div class="input-group">
+      <label for="roomTemp">Room Temperature (°F):</label>
+      <input type="number" id="roomTemp" value="69">
+    </div>
+
+    <div class="input-group">
+      <label for="initialTemp">Normal Body Temperature (°F):</label>
+      <input type="number" id="initialTemp" value="98.6">
+    </div>
+
+    <div class="input-group">
+      <label for="firstTemp">First Body Temperature Measurement (°F):</label>
+      <input type="number" id="firstTemp" value="79.5">
+    </div>
+
+    <div class="input-group">
+      <label for="secondTemp">Second Body Temperature Measurement (°F):</label>
+      <input type="number" id="secondTemp" value="78.0">
+    </div>
+
+    <div class="input-group">
+      <label for="timeBetween">Time Between Measurements (hours):</label>
+      <input type="number" id="timeBetween" value="1">
+    </div>
+
+    <div class="input-group">
+      <label for="firstMeasureTime">Time of First Measurement (HH:MM, 24h):</label>
+      <input type="time" id="firstMeasureTime" value="21:18">
+    </div>
+
+    <button onclick="calculateDeathTime()">Calculate Time of Death</button>
+    <p class="result" id="result"></p>
+
+    <canvas id="coolingChart" height="250"></canvas>
+      
+  </div>
+
+  <script>
+    let chart = null;
+
+    function calculateDeathTime() {
+      const T_s = parseFloat(document.getElementById("roomTemp").value);
+      const T_0 = parseFloat(document.getElementById("initialTemp").value);
+      const T1 = parseFloat(document.getElementById("firstTemp").value);
+      const T2 = parseFloat(document.getElementById("secondTemp").value);
+      const delta = parseFloat(document.getElementById("timeBetween").value);
+      const measureTime = document.getElementById("firstMeasureTime").value;
+
+      if ([T_s, T_0, T1, T2, delta].some(v => isNaN(v))) {
+        document.getElementById("result").innerText = "⚠️ Please enter valid numbers.";
+        return;
+      }
+
+      // Step 1: Calculate k
+      const ratio = (T2 - T_s) / (T1 - T_s);
+      const k = -Math.log(ratio) / delta;
+
+      // Step 2: Find time since death (t1)
+      const t1 = -Math.log((T1 - T_s) / (T_0 - T_s)) / k;
+
+      // Step 3: Compute estimated time of death
+      const [hh, mm] = measureTime.split(":").map(Number);
+      const measureDate = new Date();
+      measureDate.setHours(hh, mm, 0, 0);
+
+      const deathDate = new Date(measureDate.getTime() - t1 * 3600 * 1000);
+
+      const deathTimeStr = deathDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+      document.getElementById("result").innerText =
+        `Estimated time of death: ${deathTimeStr}`;
+
+      drawChart(T_s, T_0, k, t1, T1, T2, delta);
+    }
+
+    function drawChart(T_s, T_0, k, t1, T1, T2, delta) {
+      const labels = [];
+      const values = [];
+      const maxHours = Math.ceil(t1) + 2;
+      const step = 0.25;
+
+      for (let t = 0; t <= maxHours; t += step) {
+        labels.push(-t.toFixed(2)); // negative = before first measurement
+        values.push(T_s + (T_0 - T_s) * Math.exp(-k * (t1 + t)));
+      }
+
+      const data = {
+        labels: labels,
+        datasets: [
+          {
+            label: "Body Temperature (°F)",
+            data: values,
+            borderColor: "#ff758c",
+            backgroundColor: "rgba(255, 117, 140, 0.2)",
+            fill: true,
+            tension: 0.2,
+            pointRadius: 0
+          },
+          {
+            label: "First Measurement",
+            data: [{x: -0, y: T1}],
+            borderColor: "blue",
+            backgroundColor: "blue",
+            pointRadius: 6,
+            showLine: false
+          },
+          {
+            label: "Second Measurement",
+            data: [{x: -delta, y: T2}],
+            borderColor: "green",
+            backgroundColor: "green",
+            pointRadius: 6,
+            showLine: false
+          }
+        ]
+      };
+
+      const config = {
+        type: 'line',
+        data: data,
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { position: "top" },
+            tooltip: { mode: "nearest" }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: "Hours relative to first measurement" }
+            },
+            y: {
+              title: { display: true, text: "Temperature (°F)" },
+              min: T_s - 5
+            }
+          }
+        }
+      };
+
+      if (chart) {
+        chart.destroy();
+      }
+      chart = new Chart(document.getElementById("coolingChart"), config);
+    }
+
+    // Run default on load
+    window.onload = calculateDeathTime;
+  </script>
+</body>
+</html>
